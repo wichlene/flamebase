@@ -10,7 +10,7 @@ export type ChangelogEntry = {
   emoji: string
   titleKey: string
   date: string // YYYY-MM-DD
-} & ({ tab: 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'ecosystem' | 'wallet' } | { href: string })
+} & ({ tab: 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'ecosystem' } | { href: string })
 
 export const CHANGELOG: ChangelogEntry[] = [
   {

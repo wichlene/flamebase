@@ -26,7 +26,6 @@ const AIChat = dynamic(() => import('../../components/AIChat'), { ssr: false, lo
 const Reels = dynamic(() => import('../../components/Reels'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🎬 Loading Reels…</div> })
 const TokenAnalyzer = dynamic(() => import('../../components/TokenAnalyzer'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🔍 Loading…</div> })
 const EcosystemExplorer = dynamic(() => import('../../components/EcosystemExplorer'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🧭 Loading…</div> })
-const WalletScanner = dynamic(() => import('../../components/WalletScanner'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🔍 Loading…</div> })
 const WalletChecker = dynamic(() => import('../../components/WalletChecker'), { ssr: false, loading: () => <div className="p-3 text-center text-[#5B6271] text-xs">Loading…</div> })
 
 const TOOLS_DEPLOYED = TOOLS_ADDRESS.length > 0
@@ -104,14 +103,14 @@ interface ProfileData {
   tips: bigint
 }
 
-type Tab = 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'ecosystem' | 'wallet'
+type Tab = 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'ecosystem'
 // Each tab gets a real, shareable, bookmarkable URL (flamebase.xyz/profile,
 // /activity, ...) via app/[[...tab]]/page.tsx's optional catch-all route,
 // with 'feed' as the bare root. Navigation stays a plain useState update —
 // only the address bar is kept in sync via the History API (see goToTab
 // below) — so switching tabs never remounts this component or re-fetches
 // anything, unlike an actual Next.js route change would.
-const VALID_TABS: Tab[] = ['feed', 'post', 'activity', 'messages', 'profile', 'ai', 'reels', 'tools', 'ecosystem', 'wallet']
+const VALID_TABS: Tab[] = ['feed', 'post', 'activity', 'messages', 'profile', 'ai', 'reels', 'tools', 'ecosystem']
 function tabFromPath(segments: string[] | undefined): Tab {
   const seg = segments?.[0]
   return seg && (VALID_TABS as string[]).includes(seg) ? (seg as Tab) : 'feed'
@@ -2329,7 +2328,6 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
     { tab: 'ai', icon: '🤖', labelKey: 'navAI' },
     { tab: 'profile', icon: '👤', labelKey: 'navProfile' },
     { tab: 'ecosystem', icon: '🧭', labelKey: 'navEcosystem' },
-    { tab: 'wallet', icon: '🔍', labelKey: 'navWalletScan' },
     { tab: 'tools', icon: '🛠️', labelKey: 'navTools' },
   ]
 
@@ -3474,12 +3472,7 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
 
             {/* ══ ECOSYSTEM EXPLORER ══ */}
             {activeTab === 'ecosystem' && (
-              <EcosystemExplorer />
-            )}
-
-            {/* ══ WALLET SCANNER (read-only) ══ */}
-            {activeTab === 'wallet' && (
-              <WalletScanner />
+              <EcosystemExplorer lang={lang} />
             )}
 
             {/* ══ PROFILE ══ */}
