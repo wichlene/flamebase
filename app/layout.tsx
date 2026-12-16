@@ -39,14 +39,14 @@ const frameEmbed = {
 export const metadata: Metadata = {
   metadataBase: new URL('https://flamebase.xyz'),
   title: {
-    default: 'FlameBase — Trading, payments & AI agents on Base',
+    default: 'FlameBase — Social, analytics & AI agents on Base',
     template: '%s · FlameBase',
   },
   description:
-    'Every trade, tip, and AI agent action is a real on-chain transaction on Base. Own your posts, own your trades, own your agents.',
+    'Every post, tip, and AI agent action is a real on-chain transaction on Base. Own your posts, own your data, own your agents.',
   keywords: [
-    'Base', 'on-chain trading', 'AI agents', 'Web3 payments', 'crypto social',
-    'Base chain', 'XMTP', 'decentralized social', 'social finance', 'tip jar',
+    'Base', 'on-chain social', 'AI agents', 'Web3 payments', 'crypto social',
+    'Base chain', 'XMTP', 'decentralized social', 'wallet analytics', 'tip jar',
     'on-chain likes', 'wallet social', 'FlameBase',
   ],
   authors: [{ name: 'FlameBase' }],
@@ -62,15 +62,15 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://flamebase.xyz',
     siteName: 'FlameBase',
-    title: 'FlameBase — Trading, payments & AI agents on Base',
+    title: 'FlameBase — Social, analytics & AI agents on Base',
     description:
-      'Every trade, tip, and AI agent action is a real transaction on Base. Own your posts, own your trades, own your agents.',
+      'Every post, tip, and AI agent action is a real transaction on Base. Own your posts, own your data, own your agents.',
     images: [
       {
         url: '/thumbnail-base.png',
         width: 1200,
         height: 628,
-        alt: 'FlameBase — trading, payments & AI agents on Base',
+        alt: 'FlameBase — social, analytics & AI agents on Base',
       },
     ],
   },
@@ -78,9 +78,9 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     site: '@PrimeAirdropTR',
     creator: '@PrimeAirdropTR',
-    title: 'FlameBase — Trading, payments & AI agents on Base',
+    title: 'FlameBase — Social, analytics & AI agents on Base',
     description:
-      'Every trade, tip, and AI agent action is a real transaction on Base. Own your posts, own your trades, own your agents.',
+      'Every post, tip, and AI agent action is a real transaction on Base. Own your posts, own your data, own your agents.',
     images: ['/thumbnail-base.png'],
   },
   robots: {
@@ -121,7 +121,7 @@ const organizationSchema = {
   '@type': 'WebApplication',
   name: 'FlameBase',
   url: 'https://flamebase.xyz',
-  description: 'Trading, payments, and AI agents on Base. Every trade, tip, and agent action is a real on-chain transaction.',
+  description: 'Social, analytics, and AI agents on Base. Every post, tip, and agent action is a real on-chain transaction.',
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'Web',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
