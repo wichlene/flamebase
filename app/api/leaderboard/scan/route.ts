@@ -14,10 +14,8 @@ import { baseRpcTransport } from '../../../../lib/baseRpc'
 // so a single request never times out, and the tally in Redis only ever
 // grows — nothing is ever rescanned or double-counted.
 //
-// Deliberately excludes DEX trade volume (Launchpad swaps route through
-// shared Uniswap/Aerodrome/Kyber contracts, not anything FlameBase owns, so
-// there's no event log that cleanly attributes a swap to "a FlameBase user"
-// specifically) — every source here is a contract FlameBase deployed itself.
+// Every source here is a contract FlameBase deployed itself — FlameBase has
+// no trading/DEX feature, so there's nothing swap-related to count.
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 

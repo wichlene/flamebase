@@ -5,7 +5,6 @@ import { CONTRACT_ABI, CONTRACT_ADDRESS } from './contract'
 import { TOOLS_ABI, TOOLS_ADDRESS, TOKEN_FACTORY_ABI, TOKEN_FACTORY_ADDRESS, DAO_ABI, DAO_ADDRESS } from './toolsContracts'
 import { safeSend, type RawCall, type MinimalProvider } from './safeSend'
 import { BUILDER_CODE_DATA_SUFFIX } from './builderCode'
-import { safeJson } from './safeJson'
 
 // USDC on Base (6 decimals).
 const USDC_ADDRESS = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as const
@@ -50,93 +49,6 @@ export type ExecContext = { isSmartWallet: boolean; provider?: MinimalProvider }
 const DEFAULT_LIKE_PRICE = parseEther('0.0001')
 const DEFAULT_COMMENT_PRICE = parseEther('0.0003')
 const DEFAULT_POST_PRICE = parseEther('0.0002')
-
-// Uniswap V3 on Base (official addresses from Uniswap/docs Base-Deployments.md).
-const WETH_ADDRESS = '0x4200000000000000000000000000000000000006' as const
-const SWAP_ROUTER_ADDRESS = '0x2626664c2603336E57B271c5C0b26F421741e481' as const
-const QUOTER_ADDRESS = '0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a' as const
-const SWAP_FEE_TIERS = [500, 3000, 10000] as const
-const SWAP_SLIPPAGE_BPS = 100n // 1%
-
-const QUOTER_V2_ABI = [{
-  type: 'function', name: 'quoteExactInputSingle', stateMutability: 'nonpayable',
-  inputs: [{
-    name: 'params', type: 'tuple', components: [
-      { name: 'tokenIn', type: 'address' },
-      { name: 'tokenOut', type: 'address' },
-      { name: 'amountIn', type: 'uint256' },
-      { name: 'fee', type: 'uint24' },
-      { name: 'sqrtPriceLimitX96', type: 'uint160' },
-    ],
-  }],
-  outputs: [
-    { name: 'amountOut', type: 'uint256' },
-    { name: 'sqrtPriceX96After', type: 'uint160' },
-    { name: 'initializedTicksCrossed', type: 'uint32' },
-    { name: 'gasEstimate', type: 'uint256' },
-  ],
-}] as const
-
-const SWAP_ROUTER_ABI = [
-  {
-    type: 'function', name: 'exactInputSingle', stateMutability: 'payable',
-    inputs: [{
-      name: 'params', type: 'tuple', components: [
-        { name: 'tokenIn', type: 'address' },
-        { name: 'tokenOut', type: 'address' },
-        { name: 'fee', type: 'uint24' },
-        { name: 'recipient', type: 'address' },
-        { name: 'amountIn', type: 'uint256' },
-        { name: 'amountOutMinimum', type: 'uint256' },
-        { name: 'sqrtPriceLimitX96', type: 'uint160' },
-      ],
-    }],
-    outputs: [{ name: 'amountOut', type: 'uint256' }],
-  },
-  {
-    type: 'function', name: 'unwrapWETH9', stateMutability: 'payable',
-    inputs: [{ name: 'amountMinimum', type: 'uint256' }, { name: 'recipient', type: 'address' }],
-    outputs: [],
-  },
-  {
-    type: 'function', name: 'multicall', stateMutability: 'payable',
-    inputs: [{ name: 'data', type: 'bytes[]' }],
-    outputs: [{ name: '', type: 'bytes[]' }],
-  },
-] as const
-
-function tokenAddress(symbol: string): `0x${string}` {
-  if (symbol === 'ETH') return WETH_ADDRESS
-  if (symbol === 'USDC') return USDC_ADDRESS
-  throw new AgentActionError('Unsupported token (ETH or USDC only).')
-}
-
-function tokenDecimals(symbol: string): number {
-  return symbol === 'USDC' ? 6 : 18
-}
-
-async function bestSwapQuote(
-  publicClient: PublicClientLike,
-  tokenIn: `0x${string}`,
-  tokenOut: `0x${string}`,
-  amountIn: bigint,
-): Promise<{ fee: number; amountOut: bigint }> {
-  let best: { fee: number; amountOut: bigint } | null = null
-  for (const fee of SWAP_FEE_TIERS) {
-    try {
-      const result = (await publicClient.readContract({
-        address: QUOTER_ADDRESS,
-        abi: QUOTER_V2_ABI,
-        functionName: 'quoteExactInputSingle',
-        args: [{ tokenIn, tokenOut, amountIn, fee, sqrtPriceLimitX96: 0n }],
-      })) as readonly [bigint, bigint, number, bigint]
-      const amountOut = result[0]
-      if (!best || amountOut > best.amountOut) best = { fee, amountOut }
-    } catch {}
-  }
-  if (!best) throw new AgentActionError('No liquidity found for this swap on Base.')
-  return best
-}
 
 // Whether an address has a FlameBase profile (profiles() returns
 // [username, avatarHash, exists, flames, tips]).
@@ -233,10 +145,6 @@ export function describeAction(a: AgentAction): string {
       return `Create DAO proposal "${args.title}"`
     case 'vote_proposal':
       return `Vote ${args.support ? 'FOR' : 'AGAINST'} proposal ${args.proposalId}`
-    case 'swap_token':
-      return `Swap ${args.amount} ${args.fromToken} → ${args.toToken} (Uniswap V3)`
-    case 'trade_token':
-      return `${args.side === 'buy' ? 'Buy' : 'Sell'} ${args.amount} ${args.side === 'buy' ? 'ETH of' : 'of'} ${String(args.tokenAddress).slice(0, 10)}… (DEX)`
     default:
       return `Run ${a.tool}`
   }
@@ -311,20 +219,6 @@ export function validateAction(a: AgentAction): string | null {
     case 'vote_proposal': {
       if (!isNumeric(args.proposalId)) return 'Invalid proposal ID.'
       if (typeof args.support !== 'boolean') return 'Vote must be for or against.'
-      return null
-    }
-    case 'swap_token': {
-      const { fromToken, toToken, amount } = args
-      if (fromToken !== 'ETH' && fromToken !== 'USDC') return 'Unsupported token (ETH or USDC only).'
-      if (toToken !== 'ETH' && toToken !== 'USDC') return 'Unsupported token (ETH or USDC only).'
-      if (fromToken === toToken) return 'From and to token must be different.'
-      if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) return 'Invalid amount.'
-      return null
-    }
-    case 'trade_token': {
-      if (args.side !== 'buy' && args.side !== 'sell') return 'Side must be buy or sell.'
-      if (!args.tokenAddress || !isAddress(String(args.tokenAddress))) return 'Give me the token contract address (0x…).'
-      if (!args.amount || isNaN(Number(args.amount)) || Number(args.amount) <= 0) return 'Invalid amount.'
       return null
     }
     default:
@@ -468,89 +362,6 @@ export async function executeAction(a: AgentAction, wallet: WalletLike, publicCl
         args: [BigInt(args.proposalId), Boolean(args.support)],
       })
       return send({ to: DAO_ADDRESS, data, value })
-    }
-
-    case 'swap_token': {
-      const { fromToken, toToken, amount } = args as { fromToken: string; toToken: string; amount: string }
-      if (fromToken === toToken) throw new AgentActionError('From and to token must be different.')
-      const tokenIn = tokenAddress(fromToken)
-      const tokenOut = tokenAddress(toToken)
-      const amountIn = parseUnits(String(amount), tokenDecimals(fromToken))
-
-      const { fee, amountOut } = await bestSwapQuote(publicClient, tokenIn, tokenOut, amountIn)
-      const amountOutMinimum = amountOut - (amountOut * SWAP_SLIPPAGE_BPS) / 10000n
-      const value = fromToken === 'ETH' ? amountIn : 0n
-
-      if (fromToken === 'USDC') {
-        const allowance = (await publicClient.readContract({
-          address: USDC_ADDRESS, abi: erc20Abi, functionName: 'allowance',
-          args: [wallet.account.address, SWAP_ROUTER_ADDRESS],
-        })) as bigint
-        if (allowance < amountIn) {
-          const approveData = encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [SWAP_ROUTER_ADDRESS, amountIn] })
-          const approveHash = await send({ to: USDC_ADDRESS, data: approveData })
-          if (publicClient.waitForTransactionReceipt) await publicClient.waitForTransactionReceipt({ hash: approveHash })
-        }
-      }
-
-      if (toToken === 'ETH') {
-        // The router pays out unwrapWETH9's call to whoever calls it using its
-        // ENTIRE WETH balance — swap and unwrap must be one atomic multicall,
-        // never two separate txs, or the unwrapped ETH could be front-run.
-        const swapData = encodeFunctionData({
-          abi: SWAP_ROUTER_ABI, functionName: 'exactInputSingle',
-          args: [{ tokenIn, tokenOut, fee, recipient: SWAP_ROUTER_ADDRESS, amountIn, amountOutMinimum, sqrtPriceLimitX96: 0n }],
-        })
-        const unwrapData = encodeFunctionData({
-          abi: SWAP_ROUTER_ABI, functionName: 'unwrapWETH9', args: [amountOutMinimum, wallet.account.address],
-        })
-        const data = encodeFunctionData({ abi: SWAP_ROUTER_ABI, functionName: 'multicall', args: [[swapData, unwrapData]] })
-        return send({ to: SWAP_ROUTER_ADDRESS, data, value })
-      }
-
-      const data = encodeFunctionData({
-        abi: SWAP_ROUTER_ABI, functionName: 'exactInputSingle',
-        args: [{ tokenIn, tokenOut, fee, recipient: wallet.account.address, amountIn, amountOutMinimum, sqrtPriceLimitX96: 0n }],
-      })
-      return send({ to: SWAP_ROUTER_ADDRESS, data, value })
-    }
-
-    case 'trade_token': {
-      // Buy/sell ANY token by contract address via the DEX aggregator (all Base
-      // DEXs). Same /api/swap route the B20 DEX uses, so it inherits routing +
-      // the platform fee. Buy: ETH→token; sell: token→ETH (approve first).
-      const side = args.side as 'buy' | 'sell'
-      const token = String(args.tokenAddress) as `0x${string}`
-      const amount = String(args.amount)
-      const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'
-      const sender = wallet.account.address
-
-      let dec = 18
-      if (side === 'sell') {
-        try { dec = Number(await publicClient.readContract({ address: token, abi: erc20Abi, functionName: 'decimals' })) } catch {}
-      }
-      const amountIn = side === 'buy' ? parseEther(amount) : parseUnits(amount, dec)
-
-      const res = await fetch('/api/swap', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          tokenIn: side === 'buy' ? NATIVE : token,
-          tokenOut: side === 'buy' ? token : NATIVE,
-          amountIn: amountIn.toString(), sender, recipient: sender, slippageBps: 1000,
-        }),
-      })
-      const d = await safeJson<any>(res)
-      if (!res.ok || !d?.to) throw new AgentActionError(d?.error || 'No liquidity route for this token.')
-
-      if (side === 'sell' && d.needsApprove) {
-        const allowance = (await publicClient.readContract({ address: token, abi: erc20Abi, functionName: 'allowance', args: [sender, d.router] })) as bigint
-        if (allowance < amountIn) {
-          const approveData = encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [d.router, amountIn] })
-          const approveHash = await send({ to: token, data: approveData })
-          if (publicClient.waitForTransactionReceipt) await publicClient.waitForTransactionReceipt({ hash: approveHash })
-        }
-      }
-      return send({ to: d.to, data: d.data, value: BigInt(d.value || '0') })
     }
 
     default:

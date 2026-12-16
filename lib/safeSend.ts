@@ -3,8 +3,8 @@ import { base } from 'wagmi/chains'
 
 // Shared safety wrapper for RAW {to, data, value} calls, used everywhere a
 // transaction leaves the app — the main feed (app/page.tsx has its own
-// ABI-based writeContractAsync but follows the exact same steps), the DEX
-// (Launchpad.tsx), and the AI agent (agentExec.ts). All three can be driven
+// ABI-based writeContractAsync but follows the exact same steps) and the AI
+// agent (agentExec.ts). Both can be driven
 // from inside the Base App / Farcaster mini-app, where the connected wallet
 // is an ERC-4337 Coinbase Smart Wallet: EntryPoint.handleOps can report the
 // OUTER transaction "Success" even when the INNER UserOperation (our actual

@@ -10,9 +10,16 @@ export type ChangelogEntry = {
   emoji: string
   titleKey: string
   date: string // YYYY-MM-DD
-} & ({ tab: 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'launch' } | { href: string })
+} & ({ tab: 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'ecosystem' | 'wallet' } | { href: string })
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    id: 'analytics-pivot',
+    emoji: '🧭',
+    titleKey: 'changelogAnalyticsPivot',
+    date: '2026-12-16',
+    tab: 'ecosystem',
+  },
   {
     id: 'security-hardening',
     emoji: '🔒',

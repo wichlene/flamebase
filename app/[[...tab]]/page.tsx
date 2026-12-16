@@ -24,8 +24,9 @@ import { CHANGELOG } from '../../lib/changelog'
 const Messages = dynamic(() => import('../../components/Messages'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">💬 Loading…</div> })
 const AIChat = dynamic(() => import('../../components/AIChat'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🤖 Loading AI…</div> })
 const Reels = dynamic(() => import('../../components/Reels'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🎬 Loading Reels…</div> })
-const Launchpad = dynamic(() => import('../../components/Launchpad'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🚀 Loading…</div> })
 const TokenAnalyzer = dynamic(() => import('../../components/TokenAnalyzer'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🔍 Loading…</div> })
+const EcosystemExplorer = dynamic(() => import('../../components/EcosystemExplorer'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🧭 Loading…</div> })
+const WalletScanner = dynamic(() => import('../../components/WalletScanner'), { ssr: false, loading: () => <div className="p-8 text-center text-[#5B6271]">🔍 Loading…</div> })
 const WalletChecker = dynamic(() => import('../../components/WalletChecker'), { ssr: false, loading: () => <div className="p-3 text-center text-[#5B6271] text-xs">Loading…</div> })
 
 const TOOLS_DEPLOYED = TOOLS_ADDRESS.length > 0
@@ -103,14 +104,14 @@ interface ProfileData {
   tips: bigint
 }
 
-type Tab = 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'launch' | 'stocks'
+type Tab = 'feed' | 'post' | 'activity' | 'messages' | 'profile' | 'ai' | 'reels' | 'tools' | 'ecosystem' | 'wallet'
 // Each tab gets a real, shareable, bookmarkable URL (flamebase.xyz/profile,
 // /activity, ...) via app/[[...tab]]/page.tsx's optional catch-all route,
 // with 'feed' as the bare root. Navigation stays a plain useState update —
 // only the address bar is kept in sync via the History API (see goToTab
 // below) — so switching tabs never remounts this component or re-fetches
 // anything, unlike an actual Next.js route change would.
-const VALID_TABS: Tab[] = ['feed', 'post', 'activity', 'messages', 'profile', 'ai', 'reels', 'tools', 'launch', 'stocks']
+const VALID_TABS: Tab[] = ['feed', 'post', 'activity', 'messages', 'profile', 'ai', 'reels', 'tools', 'ecosystem', 'wallet']
 function tabFromPath(segments: string[] | undefined): Tab {
   const seg = segments?.[0]
   return seg && (VALID_TABS as string[]).includes(seg) ? (seg as Tab) : 'feed'
@@ -2326,8 +2327,9 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
     { tab: 'activity', icon: '🔔', labelKey: 'navActivity' },
     { tab: 'messages', icon: '💬', labelKey: 'navMessages' },
     { tab: 'ai', icon: '🤖', labelKey: 'navAI' },
-    { tab: 'launch', icon: '🚀', labelKey: 'navLaunch' },
     { tab: 'profile', icon: '👤', labelKey: 'navProfile' },
+    { tab: 'ecosystem', icon: '🧭', labelKey: 'navEcosystem' },
+    { tab: 'wallet', icon: '🔍', labelKey: 'navWalletScan' },
     { tab: 'tools', icon: '🛠️', labelKey: 'navTools' },
   ]
 
@@ -2555,7 +2557,7 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
             <span className="text-lg font-black text-[#0A0B0D]">FlameBase</span>
           </button>
           <nav className="flex-1 space-y-1">
-            {navItems.filter(n => n.tab !== 'launch').map(({ tab, icon, labelKey }) => (
+            {navItems.map(({ tab, icon, labelKey }) => (
               <button key={tab} onClick={() => {
                 goToTab(tab)
                 if (tab === 'reels') setReelsEverOpened(true)
@@ -2586,28 +2588,6 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
                 )}
               </button>
             ))}
-
-            {/* Prominent B20 DEX entry — opens the on-site launchpad/DEX */}
-            <button
-              onClick={() => goToTab('launch')}
-              className="mt-2 w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-left text-sm text-white bg-gradient-to-r from-[#0052FF] via-[#3D7BFF] to-[#7B61FF] hover:opacity-95 shadow-sm transition-all"
-            >
-              <span className="text-base">🚀</span>
-              <span className="flex-1">B20 DEX</span>
-              <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded-full font-black">TRADE ↗</span>
-            </button>
-
-            {/* Separate entry for the curated, official-only view — same
-                Launchpad component (officialOnly), never mixed with the
-                general B20 DEX's full token list above. */}
-            <button
-              onClick={() => goToTab('stocks')}
-              className="mt-2 w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-left text-sm text-white bg-gradient-to-r from-[#0A0B0D] via-[#1F2937] to-[#0052FF] hover:opacity-95 shadow-sm transition-all"
-            >
-              <span className="text-base">📈</span>
-              <span className="flex-1">B20 Tokenize</span>
-              <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded-full font-black">STOCKS ↗</span>
-            </button>
           </nav>
 
           <div className="border-t border-[#EEF1F5] pt-4 mt-4 space-y-3">
@@ -2667,6 +2647,7 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
               <span>·</span>
               <a href="/cookies" className="hover:text-[#0052FF] transition-colors">{t('footerCookies')}</a>
             </div>
+            <p className="mt-1 px-1 text-[9px] leading-snug text-[#8A919E]">{t('footerLegalDisclaimer')}</p>
           </div>
         </aside>
 
@@ -2821,7 +2802,7 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
             </>
           )}
 
-          <div className={`pb-24 md:pb-10 mx-auto ${activeTab === 'launch' ? 'max-w-4xl' : 'max-w-2xl'}`}>
+          <div className="pb-24 md:pb-10 mx-auto max-w-2xl">
 
             {/* ══ FEED ══ */}
             {activeTab === 'feed' && (
@@ -3491,14 +3472,14 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
               </div>
             )}
 
-            {/* ══ LAUNCHPAD ══ */}
-            {activeTab === 'launch' && (
-              <Launchpad />
+            {/* ══ ECOSYSTEM EXPLORER ══ */}
+            {activeTab === 'ecosystem' && (
+              <EcosystemExplorer />
             )}
 
-            {/* ══ TOKENIZED STOCKS (official B20 only, never mixed with the general DEX above) ══ */}
-            {activeTab === 'stocks' && (
-              <Launchpad officialOnly />
+            {/* ══ WALLET SCANNER (read-only) ══ */}
+            {activeTab === 'wallet' && (
+              <WalletScanner />
             )}
 
             {/* ══ PROFILE ══ */}
@@ -3835,7 +3816,19 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
           {/* ══ TOOLS ══ */}
           {activeTab === 'tools' && (
             <div className="p-4 pb-24 space-y-4">
-              <h1 className="text-xl font-black text-[#0A0B0D]">🛠️ Tools</h1>
+              <h1 className="text-xl font-black text-[#0A0B0D]">🛠️ Builder Tools &amp; Docs</h1>
+              <p className="text-xs text-[#8A919E] -mt-2">Open on-chain primitives you can deploy and inspect directly — no trading involved.</p>
+
+              <div className="flex flex-wrap gap-2">
+                <a href={`https://basescan.org/address/${CONTRACT_ADDRESS}`} target="_blank" rel="noopener noreferrer"
+                  className="text-xs font-semibold text-[#0052FF] bg-[#F0F4FF] border border-[#D6E2FF] rounded-full px-3 py-1.5 hover:bg-[#E6EEFF] transition-colors">
+                  📄 Platform Contract ↗
+                </a>
+                <a href="https://docs.base.org" target="_blank" rel="noopener noreferrer"
+                  className="text-xs font-semibold text-[#0052FF] bg-[#F0F4FF] border border-[#D6E2FF] rounded-full px-3 py-1.5 hover:bg-[#E6EEFF] transition-colors">
+                  📚 Base Docs ↗
+                </a>
+              </div>
 
               {/* FlameBase Logo NFT mint card */}
               {logoNftDeployed && (
@@ -4049,6 +4042,7 @@ export default function Home({ params }: { params: Promise<{ tab?: string[] }> }
             <p className="text-center text-xs text-[#C5CBD3]">
               © {new Date().getFullYear()} FlameBase. {t('footerRights')} {t('footerSecured')}
             </p>
+            <p className="text-center text-[10px] text-[#C5CBD3] mt-1.5 max-w-md mx-auto">{t('footerLegalDisclaimer')}</p>
           </footer>
         </main>
 

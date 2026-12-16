@@ -7,8 +7,8 @@ import { safeSend, type RawCall, type MinimalProvider } from './safeSend'
 
 // Component-side convenience wrapper around safeSend: pulls the connected
 // account/publicClient/connector from wagmi so call sites only pass the raw
-// {to, data, value}. ABI-based calls (ERC20 approve, Aerodrome swaps, …)
-// should encodeFunctionData() into this shape first — see Launchpad.tsx.
+// {to, data, value}. ABI-based calls (ERC20 approve, contract writes, …)
+// should encodeFunctionData() into this shape first — see app/approve/page.tsx.
 //
 // Applies Base Builder Code attribution unconditionally on the classic
 // (non-smart-wallet) path, and as a time-limited try-first attempt on the
