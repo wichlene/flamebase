@@ -35,19 +35,19 @@ const STATIC_TWEETS = [
 
   `Why Base?\n\n→ Coinbase users onboard directly\n→ No gas surprises (<$0.01 most txs)\n→ Full EVM compatibility\n→ OP Stack = battle-tested\n→ Growing developer ecosystem\n\n#Base #Ethereum #L2`,
 
-  `On Ethereum mainnet: $30 gas for a swap\nOn Base: $0.001\n\nSame security. Same assets.\nJust actually affordable.\n\n#Base #L2 #BuildOnBase`,
+  `On Ethereum mainnet: $30 gas for a transaction\nOn Base: $0.001\n\nSame security. Same assets.\nJust actually affordable.\n\n#Base #L2 #BuildOnBase`,
 
   `Base doesn't have a native token.\n\nThat's intentional.\n\nAll fees go back to Ethereum. The network is designed to be infrastructure, not a casino.\n\n#Base #Ethereum #Onchain`,
 
   // Engagement
   `Quick question for Base users:\n\nHow many transactions have you made?\n\n🟩 <50 — lurker\n🟨 50–200 — active\n🟧 200–1000 — degen\n🟥 1000+ — you live here\n\nCheck yours: flamebase.xyz\n\n#Base`,
 
-  `If Base shut down tomorrow, how many on-chain actions would you lose?\n\nPosts, swaps, NFTs, streaks...\n\nYour history is permanent. flamebase.xyz shows you all of it.\n\n#Base #Onchain`,
+  `If Base shut down tomorrow, how many on-chain actions would you lose?\n\nPosts, tips, NFTs, streaks...\n\nYour history is permanent. flamebase.xyz shows you all of it.\n\n#Base #Onchain`,
 
   `The best time to start building on Base was 2 years ago.\n\nThe second best time is today.\n\nflamebase.xyz — check where you stand.\n\n#Base #BuildOnBase`,
 
   // Humor/relatable
-  `Me before Base: "gas fees are just the cost of crypto"\n\nMe after Base: "why would I ever pay $20 to swap again"\n\n#Base #L2 #Ethereum`,
+  `Me before Base: "gas fees are just the cost of crypto"\n\nMe after Base: "why would I ever pay $20 for a transaction again"\n\n#Base #L2 #Ethereum`,
 
   `ETH mainnet: $40 to say hello on-chain\nBase: $0.001 to say hello on-chain\n\nSame message. Different wallet damage.\n\n#Base #BuildOnBase`,
 

@@ -94,7 +94,8 @@ export async function POST(request: Request) {
     const mcFdvRatio = tokenInfo.fdv > 0 ? ((tokenInfo.marketCap / tokenInfo.fdv) * 100).toFixed(1) : 'N/A'
     const liqMcRatio = tokenInfo.marketCap > 0 ? ((tokenInfo.liquidity / tokenInfo.marketCap) * 100).toFixed(1) : 'N/A'
 
-    const prompt = `You are a crypto analyst. Analyze this token and give a clear, direct verdict.
+    const prompt = `You are an on-chain data analyst. Explain what this token's public on-chain metrics
+indicate, as neutral, educational analysis — not a recommendation to buy, sell, or hold.
 
 TOKEN DATA:
 - Name: ${tokenInfo.name} ($${tokenInfo.symbol})
@@ -109,15 +110,16 @@ TOKEN DATA:
 - MC/FDV Ratio: ${mcFdvRatio}% (how much of total supply is circulating)
 - Liquidity/MC Ratio: ${liqMcRatio}%
 
-ANALYZE these 4 areas:
-1. 💰 Supply Risk: MC/FDV ratio — low % means lots of locked tokens that could dump later
-2. 💧 Liquidity Safety: is there enough liquidity to trade safely without huge slippage?
-3. 📊 Trading Activity: volume vs liquidity ratio — real organic activity or wash trading?
-4. 📈 Price Action: momentum based on 1h/24h changes
+EXPLAIN these 4 areas factually, without a verdict or sentiment label:
+1. 💰 Supply structure: what the MC/FDV ratio implies about locked/unlocked supply
+2. 💧 Liquidity depth: what the liquidity figure implies about slippage on a typical trade size
+3. 📊 Volume/liquidity ratio: what it implies about organic activity vs. wash-trading patterns
+4. 📈 Recent price moves: describe the 1h/24h changes factually, with no implied direction to act on
 
-END with a clear verdict: 🟢 BULLISH / 🟡 NEUTRAL / 🔴 BEARISH / ⚠️ HIGH RISK
+Do NOT output a bullish/bearish/neutral verdict or any buy/sell/hold suggestion. End with one line:
+"This is informational only, not financial advice."
 
-Be concise, use emojis, max 180 words. No disclaimers.`
+Be concise, use emojis, max 180 words.`
 
     const response = await fetch(GROQ_URL, {
       method: 'POST',

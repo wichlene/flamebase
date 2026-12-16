@@ -14,11 +14,11 @@ STATIC_TWEETS = [
     "Base facts 🔵\n\n• Built by Coinbase\n• Settled on Ethereum\n• <$0.001 avg gas fee\n• 10M+ wallets\n• 100M+ transactions\n\nAnd it's just getting started.\n\n#Base #L2 #Ethereum",
     "Base is the fastest growing L2 right now.\n\nMore transactions than most chains.\nGas so cheap you barely notice.\nCoinbase backing it.\n\nAnd you're already here.\n\n#Base #BuildOnBase",
     "Why Base?\n\n→ Coinbase users onboard directly\n→ No gas surprises (<$0.01 most txs)\n→ Full EVM compatibility\n→ OP Stack = battle-tested\n→ Growing developer ecosystem\n\n#Base #Ethereum #L2",
-    "On Ethereum mainnet: $30 gas for a swap\nOn Base: $0.001\n\nSame security. Same assets.\nJust actually affordable.\n\n#Base #L2 #BuildOnBase",
+    "On Ethereum mainnet: $30 gas for a transaction\nOn Base: $0.001\n\nSame security. Same assets.\nJust actually affordable.\n\n#Base #L2 #BuildOnBase",
     "Base doesn't have a native token.\n\nThat's intentional.\n\nAll fees go back to Ethereum. The network is designed to be infrastructure, not a casino.\n\n#Base #Ethereum #Onchain",
     "Quick question for Base users:\n\nHow many transactions have you made?\n\n🟩 <50 — lurker\n🟨 50–200 — active\n🟧 200–1000 — degen\n🟥 1000+ — you live here\n\nCheck yours: flamebase.xyz\n\n#Base",
     "The best time to start building on Base was 2 years ago.\n\nThe second best time is today.\n\nflamebase.xyz — check where you stand.\n\n#Base #BuildOnBase",
-    "Me before Base: \"gas fees are just the cost of crypto\"\n\nMe after Base: \"why would I ever pay $20 to swap again\"\n\n#Base #L2 #Ethereum",
+    "Me before Base: \"gas fees are just the cost of crypto\"\n\nMe after Base: \"why would I ever pay $20 for a transaction again\"\n\n#Base #L2 #Ethereum",
     "ETH mainnet: $40 to say hello on-chain\nBase: $0.001 to say hello on-chain\n\nSame message. Different wallet damage.\n\n#Base #BuildOnBase",
     "\"I'll move to Base when it's more mature\"\n— someone who missed 100M transactions happening\n\nIt's mature. It's fast. It's cheap.\nflamebase.xyz\n\n#Base",
 ]

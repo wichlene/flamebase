@@ -1,8 +1,7 @@
 'use client'
 
-// Base-blue check badge. Shared between the feed/profile (where it marks a
-// Coinbase Verified *account*) and the B20 DEX (where it marks an official
-// Coinbase tokenized *stock*) — hence the overridable title.
+// Base-blue check badge, used in the feed/profile to mark a Coinbase
+// Verified *account*. Title is overridable for other verified-entity cases.
 export default function VerifiedBadge({
   size = 'sm',
   title = 'Coinbase Verified Account',
