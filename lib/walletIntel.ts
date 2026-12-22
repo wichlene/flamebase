@@ -21,6 +21,8 @@ export type WalletIntelResult = {
     nftList: { name: string; symbol: string; count: number }[]
   }
   fundingSource: { address: string; isContract: boolean; label: string | null } | null
+  qualityScore: number
+  qualityTier: string
 }
 
 // Mirrors lib/premiumAI.ts's pattern for the $0.50 Wallet Intelligence

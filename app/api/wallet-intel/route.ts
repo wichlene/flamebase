@@ -136,6 +136,41 @@ async function fundingSource(address: string) {
   }
 }
 
+// A quality score built from THIS report's own real data (protocols
+// actually used, what the wallet actually holds, where its funds actually
+// came from) — distinct from the free score card's score, which is based
+// on raw tx/age counters alone.
+function qualityScore(
+  activity: { labeled: { category: string }[]; unlabeledContracts: number },
+  holdings: { tokens: { usd: number | null }[]; nftCount: number },
+  funding: { isContract: boolean; label: string | null } | null,
+): { score: number; tier: string } {
+  let score = 0
+
+  // Protocol usage (0-40): more recognized, more varied protocols = higher.
+  const categories = new Set(activity.labeled.map(p => p.category))
+  score += Math.min(activity.labeled.length * 6, 24)
+  score += Math.min(categories.size * 4, 16)
+  if (activity.labeled.length === 0 && activity.unlabeledContracts > 0) score += 4 // still used *some* contracts
+
+  // Holdings (0-30): real, valued token holdings and NFTs beat an empty wallet.
+  const valuedTokens = holdings.tokens.filter(t => (t.usd ?? 0) > 0).length
+  score += Math.min(valuedTokens * 5, 20)
+  if (holdings.nftCount > 0) score += 10
+
+  // Funding legitimacy (0-30): funded by a labeled protocol or any contract
+  // (bridge/exchange withdrawal) reads as a normal, real account; funded by
+  // a plain wallet is still fine but scores a bit lower; no funding tx found
+  // at all (brand-new, no real history) scores lowest.
+  if (funding?.label) score += 30
+  else if (funding?.isContract) score += 22
+  else if (funding) score += 14
+
+  score = Math.min(Math.round(score), 100)
+  const tier = score >= 80 ? 'S' : score >= 60 ? 'A' : score >= 40 ? 'B' : score >= 20 ? 'C' : 'D'
+  return { score, tier }
+}
+
 async function handler(request: NextRequest): Promise<NextResponse> {
   try {
     const { address } = await request.json()
@@ -149,6 +184,8 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       fundingSource(address),
     ])
 
+    const quality = qualityScore(activity, holdings, funding)
+
     return NextResponse.json({
       address,
       protocolsUsed: activity.labeled,
@@ -156,6 +193,8 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       unlabeledTxCount: activity.unlabeledTxCount,
       holdings,
       fundingSource: funding,
+      qualityScore: quality.score,
+      qualityTier: quality.tier,
     })
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'Request failed' }, { status: 500 })

@@ -550,6 +550,15 @@ export default function WalletChecker({ onPay, compact, targetAddress }: { onPay
 
       {intel && (
         <div className="space-y-3">
+          <div className="rounded-2xl p-4" style={{ background: `linear-gradient(135deg, ${TIER_COLOR[intel.qualityTier] ?? '#9CA3AF'}18, ${TIER_COLOR[intel.qualityTier] ?? '#9CA3AF'}06)`, border: `1.5px solid ${TIER_COLOR[intel.qualityTier] ?? '#9CA3AF'}33` }}>
+            <p className="text-[10px] font-semibold text-[#8A919E] uppercase tracking-wider">WALLET QUALITY SCORE</p>
+            <div className="flex items-center gap-3 mt-1">
+              <span className="font-black text-2xl" style={{ color: TIER_COLOR[intel.qualityTier] ?? '#9CA3AF' }}>Tier {intel.qualityTier}</span>
+              <span className="text-sm text-[#5B6271]">{intel.qualityScore}/100</span>
+            </div>
+            <p className="text-[10px] text-[#8A919E] mt-1">Based on real protocol usage, current holdings, and funding source — not raw tx count.</p>
+          </div>
+
           <div className="bg-white border border-[#E4E7EB] rounded-xl p-3">
             <p className="text-[11px] font-semibold text-[#5B6271] mb-2">🧭 Protocols Used</p>
             {intel.protocolsUsed.length > 0 ? (
