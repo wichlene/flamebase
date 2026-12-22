@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useWalletClient } from 'wagmi'
 import { safeJson } from '../lib/safeJson'
+import { fetchWalletIntel, type WalletIntelResult } from '../lib/walletIntel'
 
 interface DayActivity { date: string; count: number }
 interface NftItem { name: string; symbol: string; count: number }
@@ -15,10 +16,9 @@ interface WalletResult {
   currentStreak: number; longestStreak: number
   dailyActivity: DayActivity[]
   sybilFlags: string[]; sybilRisk: 'LOW' | 'MEDIUM' | 'HIGH'
-  userType: string; aiSummary: string; dropRationale: string
+  userType: string; aiSummary: string
   badges: string[]
   score: number; tier: string
-  estimatedTokens: number; estimatedUsd: number
 }
 
 const TIER_COLOR: Record<string, string> = {
@@ -173,20 +173,18 @@ function generateCard(result: WalletResult, address: string): string {
     bx += bw + 8
   })
 
-  // Drop estimate
+  // Sybil / age / volume
   ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(36, 334, W - 72, 1)
   font('bold 16px system-ui,sans-serif'); ctx.fillStyle = '#FB923C'
-  ctx.fillText('Estimated Base Drop:  ~' + result.estimatedTokens.toLocaleString() + ' $BASE  ≈  $' + result.estimatedUsd.toLocaleString() + ' USD', 36, 370)
+  ctx.fillText('Sybil Risk: ' + result.sybilRisk, 36, 370)
   font('13px system-ui,sans-serif'); ctx.fillStyle = 'rgba(255,255,255,0.45)'
-  ctx.fillText('Sybil Risk: ' + result.sybilRisk + '   ·   Wallet Age: ' + result.ageDays + ' days   ·   Volume: ' + result.volumeEth + ' ETH', 36, 392)
+  ctx.fillText('Wallet Age: ' + result.ageDays + ' days   ·   Volume: ' + result.volumeEth + ' ETH', 36, 392)
 
   // Footer
   font('13px system-ui,sans-serif'); ctx.fillStyle = 'rgba(255,255,255,0.2)'
   ctx.textAlign = 'right'
   ctx.fillText('flamebase.xyz', W - 36, H - 20)
   ctx.textAlign = 'left'
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'
-  ctx.fillText('Speculative estimate — no official announcement', 36, H - 20)
 
   return canvas.toDataURL('image/png')
 }
@@ -198,6 +196,9 @@ export default function WalletChecker({ onPay, compact, targetAddress }: { onPay
   const [result, setResult] = useState<WalletResult | null>(null)
   const [error, setError] = useState('')
   const [sharing, setSharing] = useState<null | 'download' | 'x' | 'fc'>(null)
+  const [intel, setIntel] = useState<WalletIntelResult | null>(null)
+  const [intelLoading, setIntelLoading] = useState(false)
+  const [intelError, setIntelError] = useState('')
 
   // Admin-only override: analyze an arbitrary address instead of the
   // connected wallet's own (everyone else only ever sees their own analysis).
@@ -289,6 +290,15 @@ export default function WalletChecker({ onPay, compact, targetAddress }: { onPay
       window.open(`https://warpcast.com/~/compose?text=${encodeURIComponent(text)}`, '_blank')
     } catch { /* ignore */ }
     setSharing(null)
+  }
+
+  const runIntel = async () => {
+    if (!address || !walletClient) return
+    setIntelLoading(true); setIntelError('')
+    const { data, error: err } = await fetchWalletIntel(walletClient, address)
+    if (data) setIntel(data)
+    else setIntelError(err || 'Request failed')
+    setIntelLoading(false)
   }
 
   if (!address) return (
@@ -522,6 +532,73 @@ export default function WalletChecker({ onPay, compact, targetAddress }: { onPay
         </div>
       )}
 
+      {/* Wallet Intelligence Report — paid (x402), deeper real data */}
+      {!intel && (
+        <div className="bg-gradient-to-br from-[#0A0B0D] to-[#1F2937] rounded-2xl p-4 text-white">
+          <p className="font-black text-sm">🔎 Wallet Intelligence Report</p>
+          <p className="text-xs text-white/70 mt-1">Which protocols this wallet actually used, what it holds right now, and where its funds first came from. $0.50 via x402.</p>
+          {intelError && <p className="text-xs text-red-300 mt-2">❌ {intelError}</p>}
+          <button
+            onClick={runIntel}
+            disabled={intelLoading || !walletClient}
+            className="mt-3 w-full bg-white text-[#0A0B0D] font-bold py-2.5 rounded-xl text-sm disabled:opacity-50 transition-opacity"
+          >
+            {intelLoading ? 'Paying & analyzing…' : !walletClient ? 'Connect wallet to unlock' : 'Unlock full report — $0.50'}
+          </button>
+        </div>
+      )}
+
+      {intel && (
+        <div className="space-y-3">
+          <div className="bg-white border border-[#E4E7EB] rounded-xl p-3">
+            <p className="text-[11px] font-semibold text-[#5B6271] mb-2">🧭 Protocols Used</p>
+            {intel.protocolsUsed.length > 0 ? (
+              <div className="space-y-1.5">
+                {intel.protocolsUsed.map((p, i) => (
+                  <div key={i} className="flex items-center justify-between py-1 border-b border-[#F0F0F0] last:border-0">
+                    <div>
+                      <p className="text-xs font-bold text-[#0A0B0D]">{p.name}</p>
+                      <p className="text-[9px] text-[#8A919E]">{p.category}</p>
+                    </div>
+                    <span className="text-xs font-bold text-[#5B6271]">{p.txCount}×</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-xs text-[#8A919E]">No recognized protocols in recent history.</p>}
+            {intel.unlabeledContracts > 0 && (
+              <p className="text-[10px] text-[#8A919E] mt-2">+ {intel.unlabeledContracts} other contract{intel.unlabeledContracts > 1 ? 's' : ''} ({intel.unlabeledTxCount} tx) not in our label list yet.</p>
+            )}
+          </div>
+
+          <div className="bg-white border border-[#E4E7EB] rounded-xl p-3">
+            <p className="text-[11px] font-semibold text-[#5B6271] mb-2">💰 Current Holdings</p>
+            {intel.holdings.tokens.length > 0 ? (
+              <div className="space-y-1">
+                {intel.holdings.tokens.map((t, i) => (
+                  <div key={i} className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[#0A0B0D]">{t.symbol}</span>
+                    <span className="text-[#5B6271]">{t.balance}{t.usd != null ? ` · $${t.usd.toLocaleString()}` : ''}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-xs text-[#8A919E]">No token balances found.</p>}
+            {intel.holdings.nftCount > 0 && (
+              <p className="text-[10px] text-[#8A919E] mt-2">{intel.holdings.nftCount} NFTs across {intel.holdings.nftCollections} collections</p>
+            )}
+          </div>
+
+          {intel.fundingSource && (
+            <div className="bg-white border border-[#E4E7EB] rounded-xl p-3">
+              <p className="text-[11px] font-semibold text-[#5B6271] mb-2">💸 Funding Source</p>
+              <p className="text-xs text-[#0A0B0D]">
+                First funded by {intel.fundingSource.label || `${intel.fundingSource.address.slice(0, 8)}...${intel.fundingSource.address.slice(-6)}`}
+                {intel.fundingSource.isContract ? ' (a contract — likely a bridge or exchange)' : ' (a regular wallet)'}
+              </p>
+              <a href={`https://basescan.org/address/${intel.fundingSource.address}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-[#0052FF] hover:underline">View on Basescan ↗</a>
+            </div>
+          )}
+        </div>
+      )}
 
     </div>
   )

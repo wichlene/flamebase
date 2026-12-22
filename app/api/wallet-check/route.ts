@@ -290,9 +290,8 @@ export async function POST(request: Request) {
 
     // AI
     let aiSummary = '', aiScore = 0, aiTier = 'D'
-    let aiDropTokens = 0, aiDropUsd = 0
     let sybilRisk = sybilFlags.length >= 3 ? 'HIGH' : sybilFlags.length >= 1 ? 'MEDIUM' : 'LOW'
-    let userType = '', dropRationale = ''
+    let userType = ''
 
     if (process.env.GROQ_API_KEY && txCount > 0) {
       const prompt = `Analyze this Base mainnet wallet. Return ONLY valid JSON, no extra text.
@@ -304,9 +303,8 @@ DATA:
 - Age: ${ageDays} days, Current streak: ${currentStreak}d (max: ${longestStreak}d)
 - Sybil flags: ${sybilFlags.length > 0 ? sybilFlags.join(' | ') : 'NONE'}
 
-Return JSON (score 0-100; OP airdrop context: ~500 TX qualified, top wallets got 10k+ tokens at ~$0.25 each):
-Drop estimate ranges (tokens / USD): S=12000-20000/$3000-5000, A=6000-10000/$1500-2500, B=2500-5000/$625-1250, C=800-2000/$200-500, D=200-500/$50-125
-{"sybilRisk":"LOW|MEDIUM|HIGH","userType":"short label","summary":"2-3 sentences in English","score":0,"tier":"D|C|B|A|S","dropTokens":0,"dropUsd":0,"dropRationale":"brief explanation"}`
+Return JSON (score 0-100, reflecting genuine onchain activity level — not tied to any token or reward):
+{"sybilRisk":"LOW|MEDIUM|HIGH","userType":"short label","summary":"2-3 sentences in English","score":0,"tier":"D|C|B|A|S"}`
 
       try {
         const gr = await fetch(GROQ_URL, {
@@ -323,27 +321,14 @@ Drop estimate ranges (tokens / USD): S=12000-20000/$3000-5000, A=6000-10000/$150
           aiSummary    = p.summary ?? ''
           aiScore      = Math.min(100, Math.max(0, parseInt(p.score) || 0))
           aiTier       = ['S','A','B','C','D'].includes(p.tier) ? p.tier : 'D'
-          aiDropTokens = parseInt(p.dropTokens) || 0
-          aiDropUsd    = parseInt(p.dropUsd) || 0
           sybilRisk    = ['LOW','MEDIUM','HIGH'].includes(p.sybilRisk) ? p.sybilRisk : sybilRisk
           userType     = p.userType ?? ''
-          dropRationale= p.dropRationale ?? ''
         }
       } catch { /* fallback */ }
     }
 
     const finalScore = txCount === 0 ? 0 : Math.max(aiScore, formulaScore)
     const finalTier = finalScore >= 80 ? 'S' : finalScore >= 60 ? 'A' : finalScore >= 40 ? 'B' : finalScore >= 20 ? 'C' : 'D'
-    // No drop estimate for wallets with zero outgoing transactions
-    if (txCount === 0) {
-      aiDropTokens = 0; aiDropUsd = 0
-    } else {
-      // Tier floor — AI can't give less than tier baseline
-      const tierFloor: Record<string, number> = { S: 12000, A: 6000, B: 2500, C: 800, D: 200 }
-      const floorTokens = tierFloor[finalTier] || 200
-      aiDropTokens = Math.max(aiDropTokens || 0, floorTokens)
-      aiDropUsd = Math.round(aiDropTokens * 0.25)
-    }
 
     const result = {
       txCount, hasMore, contractCallCount, tokenTransfers,
@@ -354,10 +339,9 @@ Drop estimate ranges (tokens / USD): S=12000-20000/$3000-5000, A=6000-10000/$150
       currentStreak, longestStreak,
       dailyActivity,
       scanned: stats.scanned,
-      sybilFlags, sybilRisk, userType, aiSummary, dropRationale,
+      sybilFlags, sybilRisk, userType, aiSummary,
       badges,
       score: finalScore, tier: finalTier,
-      estimatedTokens: aiDropTokens, estimatedUsd: aiDropUsd,
     }
     await setCached(address, result)
     return NextResponse.json(result)
